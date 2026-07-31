@@ -72,23 +72,6 @@ export default function CustomerBookings() {
                 </Badge>
             ) 
         },
-        { 
-            key: 'action', 
-            label: '', 
-            render: (_, r) => (
-                <div className="flex gap-2">
-                    {r.status === 'Confirmed' && (
-                        <>
-                            <Button size="sm" variant="outline" onClick={() => handleRescheduleClick(r)}>Reschedule</Button>
-                            <Button size="sm" variant="danger" onClick={() => handleCancelClick(r.id)}>Cancel</Button>
-                        </>
-                    )}
-                    {r.status === 'Completed' && (
-                        <Button size="sm" variant="outline" onClick={() => handleRebook(r)}>Rebook</Button>
-                    )}
-                </div>
-            ) 
-        },
     ], [bookingsList])
 
     return (
