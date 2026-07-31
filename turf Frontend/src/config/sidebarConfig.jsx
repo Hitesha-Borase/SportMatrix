@@ -30,7 +30,6 @@ const sidebarConfig = {
         { label: 'Dashboard', icon: <HiHome />, path: '/dashboard/staff' },
         { label: 'Bookings', icon: <HiTicket />, path: '/dashboard/staff/bookings' },
         { label: 'Tournaments', icon: <HiTrophy />, path: '/dashboard/staff/tournaments' },
-        { label: 'POS Billing', icon: <HiCreditCard />, path: '/dashboard/staff/pos' },
         { label: 'Refunds', icon: <HiCash />, path: '/dashboard/staff/refunds' },
         { label: 'Maintenance', icon: <HiWrench />, path: '/dashboard/staff/maintenance' },
         { label: 'Equipment', icon: <HiCube />, path: '/dashboard/staff/equipment' },
