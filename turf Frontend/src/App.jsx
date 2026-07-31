@@ -52,7 +52,7 @@ import BillingHistory from './pages/owner/BillingHistory';
 import StaffDashboard from './pages/staff/StaffDashboard'
 import StaffBookings from './pages/staff/StaffBookings'
 import StaffTournaments from './pages/staff/StaffTournaments'
-import StaffPOS from './pages/staff/StaffPOS'
+
 import StaffRefunds from './pages/staff/StaffRefunds'
 import StaffMaintenance from './pages/staff/StaffMaintenance'
 import StaffEquipment from './pages/staff/StaffEquipment'
@@ -123,7 +123,7 @@ export default function App() {
               <Route index element={<StaffDashboard />} />
               <Route path="bookings" element={<StaffBookings />} />
               <Route path="tournaments" element={<StaffTournaments />} />
-              <Route path="pos" element={<StaffPOS />} />
+
               <Route path="refunds" element={<StaffRefunds />} />
               <Route path="maintenance" element={<StaffMaintenance />} />
               <Route path="equipment" element={<StaffEquipment />} />

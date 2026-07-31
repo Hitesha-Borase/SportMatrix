@@ -3,8 +3,7 @@ import StatCard from '../../components/ui/StatCard'
 import DataTable from '../../components/ui/DataTable'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
-import ConfirmDialog from '../../components/ui/ConfirmDialog'
-import { useToast } from '../../components/ui/Toast'
+import Modal from '../../components/ui/Modal'
 
 // Initial data for today's bookings
 const initialBookings = [
@@ -15,12 +14,9 @@ const initialBookings = [
 ]
 
 export default function StaffDashboard() {
-    const { addToast } = useToast()
-    
-    const [bookings, setBookings] = useState(initialBookings)
-
-    const [isConfirmOpen, setIsConfirmOpen] = useState(false)
-    const [bookingToCancel, setBookingToCancel] = useState(null)
+    const [bookings] = useState(initialBookings)
+    const [selectedBooking, setSelectedBooking] = useState(null)
+    const [isViewOpen, setIsViewOpen] = useState(false)
 
     // Calculate dynamic stats
     const stats = {
@@ -32,43 +28,9 @@ export default function StaffDashboard() {
             .reduce((sum, b) => sum + Number(b.amount), 0)
     }
 
-    const handleCheckIn = (bookingId) => {
-        setBookings(prev => prev.map(b => 
-            b.id === bookingId ? { ...b, status: 'Checked In' } : b
-        ))
-        addToast({ 
-            title: 'Checked In', 
-            message: `Booking ${bookingId} has been checked in successfully.`, 
-            type: 'success' 
-        })
-    }
-
-    const promptCancel = (booking) => {
-        setBookingToCancel(booking)
-        setIsConfirmOpen(true)
-    }
-
-    const confirmCancel = () => {
-        if (!bookingToCancel) return
-        
-        setBookings(prev => prev.map(b => 
-            b.id === bookingToCancel.id ? { ...b, status: 'Cancelled' } : b
-        ))
-        setIsConfirmOpen(false)
-        addToast({ 
-            title: 'Booking Cancelled', 
-            message: `Booking ${bookingToCancel.id} has been cancelled.`, 
-            type: 'warning' 
-        })
-        setBookingToCancel(null)
-    }
-
-    const handleReceipt = (bookingId) => {
-        addToast({ 
-            title: 'Receipt Generated', 
-            message: `Receipt for ${bookingId} has been generated/printed.`, 
-            type: 'success' 
-        })
+    const handleView = (booking) => {
+        setSelectedBooking(booking)
+        setIsViewOpen(true)
     }
 
     const columns = [
@@ -98,23 +60,11 @@ export default function StaffDashboard() {
         { 
             key: 'action', 
             label: 'Action', 
-            render: (_, r) => {
-                if (r.status === 'Cancelled') return <span className="text-xs text-surface-400">Cancelled</span>
-                
-                return (
-                    <div className="flex gap-2 items-center">
-                        {(r.status === 'Pending' || r.status === 'Confirmed') && (
-                            <>
-                                <Button size="sm" variant="success" onClick={() => handleCheckIn(r.id)}>Check In</Button>
-                                <Button size="sm" variant="danger" onClick={() => promptCancel(r)}>Cancel</Button>
-                            </>
-                        )}
-                        {(r.status === 'Checked In' || r.status === 'Confirmed') && (
-                            <Button size="sm" variant="outline" onClick={() => handleReceipt(r.id)}>Receipt</Button>
-                        )}
-                    </div>
-                )
-            } 
+            render: (_, r) => (
+                <Button size="sm" variant="outline" onClick={() => handleView(r)}>
+                    👁️ View
+                </Button>
+            ) 
         },
     ]
 
@@ -137,14 +87,62 @@ export default function StaffDashboard() {
                 <DataTable columns={columns} data={bookings} />
             </div>
 
-            <ConfirmDialog 
-                isOpen={isConfirmOpen}
-                onClose={() => setIsConfirmOpen(false)}
-                onConfirm={confirmCancel}
-                title="Cancel Booking"
-                message={`Are you sure you want to cancel booking ${bookingToCancel?.id} for ${bookingToCancel?.customer}?`}
-                type="danger"
-            />
+            {/* View Booking Details Modal */}
+            <Modal 
+                isOpen={isViewOpen}
+                onClose={() => setIsViewOpen(false)}
+                title="Booking Details"
+            >
+                {selectedBooking && (
+                    <div className="space-y-5">
+                        {/* Header with ID and Status */}
+                        <div className="flex items-center justify-between pb-4 border-b border-surface-100">
+                            <div>
+                                <p className="text-xs text-surface-400 uppercase tracking-wider">Booking ID</p>
+                                <p className="text-lg font-bold text-surface-900">{selectedBooking.id}</p>
+                            </div>
+                            <Badge variant={
+                                selectedBooking.status === 'Checked In' ? 'success' : 
+                                selectedBooking.status === 'Confirmed' ? 'primary' : 
+                                selectedBooking.status === 'Cancelled' ? 'danger' : 'warning'
+                            } dot>
+                                {selectedBooking.status}
+                            </Badge>
+                        </div>
+
+                        {/* Details Grid */}
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="bg-surface-50 rounded-xl p-4">
+                                <p className="text-xs text-surface-400 uppercase tracking-wider mb-1">Customer</p>
+                                <p className="text-sm font-semibold text-surface-900">{selectedBooking.customer}</p>
+                            </div>
+                            <div className="bg-surface-50 rounded-xl p-4">
+                                <p className="text-xs text-surface-400 uppercase tracking-wider mb-1">Sport</p>
+                                <p className="text-sm font-semibold text-surface-900">{selectedBooking.sport}</p>
+                            </div>
+                            <div className="bg-surface-50 rounded-xl p-4">
+                                <p className="text-xs text-surface-400 uppercase tracking-wider mb-1">Time Slot</p>
+                                <p className="text-sm font-semibold text-surface-900">{selectedBooking.time}</p>
+                            </div>
+                            <div className="bg-surface-50 rounded-xl p-4">
+                                <p className="text-xs text-surface-400 uppercase tracking-wider mb-1">Court</p>
+                                <p className="text-sm font-semibold text-surface-900">{selectedBooking.court}</p>
+                            </div>
+                        </div>
+
+                        {/* Amount */}
+                        <div className="bg-gradient-to-r from-accent-50 to-primary-50 rounded-xl p-4 flex items-center justify-between">
+                            <p className="text-sm text-surface-600 font-medium">Total Amount</p>
+                            <p className="text-xl font-bold text-accent-600">₹{Number(selectedBooking.amount).toLocaleString()}</p>
+                        </div>
+
+                        {/* Close Button */}
+                        <div className="flex justify-end pt-2">
+                            <Button variant="outline" onClick={() => setIsViewOpen(false)}>Close</Button>
+                        </div>
+                    </div>
+                )}
+            </Modal>
         </div>
     )
 }

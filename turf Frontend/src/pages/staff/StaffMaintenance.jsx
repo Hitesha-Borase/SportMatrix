@@ -2,10 +2,11 @@ import { useState } from 'react'
 import DataTable from '../../components/ui/DataTable'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
+import Modal from '../../components/ui/Modal'
 import { useToast } from '../../components/ui/Toast'
 
 const initialTasks = [
-    { id: 'MT-001', task: 'Fix floodlight #3', area: 'Turf B', priority: 'Urgent', due: 'Mar 3', status: 'In Progress' },
+    { id: 'MT-001', task: 'Fix floodlight #3', area: 'Turf B', priority: 'Urgent', due: 'Mar 3', status: 'Completed' },
     { id: 'MT-002', task: 'Replace net post', area: 'Court 1', priority: 'Medium', due: 'Mar 10', status: 'Open' },
     { id: 'MT-003', task: 'Check AC unit', area: 'Indoor Court', priority: 'Low', due: 'Mar 12', status: 'Open' },
 ]
@@ -13,22 +14,34 @@ const initialTasks = [
 export default function StaffMaintenance() {
     const { addToast } = useToast()
     const [tasks, setTasks] = useState(initialTasks)
+    const [isViewOpen, setIsViewOpen] = useState(false)
+    const [selectedTask, setSelectedTask] = useState(null)
 
-    const handleUpdateTask = (taskId, currentStatus) => {
-        let newStatus = 'Open'
-        if (currentStatus === 'Open') newStatus = 'In Progress'
-        else if (currentStatus === 'In Progress') newStatus = 'Completed'
-        else return // Don't cycle from Completed back to Open
-
+    const handleStartTask = (taskId) => {
         setTasks(prev => prev.map(t => 
-            t.id === taskId ? { ...t, status: newStatus } : t
+            t.id === taskId ? { ...t, status: 'In Progress' } : t
         ))
-
         addToast({
-            title: 'Task Updated',
-            message: `Task ${taskId} moved to ${newStatus}`,
-            type: newStatus === 'Completed' ? 'success' : 'info'
+            title: 'Task Started',
+            message: `Task ${taskId} is now In Progress`,
+            type: 'info'
         })
+    }
+
+    const handleCompleteTask = (taskId) => {
+        setTasks(prev => prev.map(t => 
+            t.id === taskId ? { ...t, status: 'Completed' } : t
+        ))
+        addToast({
+            title: 'Task Completed',
+            message: `Task ${taskId} has been completed`,
+            type: 'success'
+        })
+    }
+
+    const handleView = (task) => {
+        setSelectedTask(task)
+        setIsViewOpen(true)
     }
 
     const taskColumns = [
@@ -49,11 +62,30 @@ export default function StaffMaintenance() {
         { 
             key: 'action', 
             label: 'Action', 
-            render: (_, r) => r.status !== 'Completed' ? (
-                <Button size="sm" variant={r.status === 'Open' ? 'accent' : 'success'} onClick={() => handleUpdateTask(r.id, r.status)}>
-                    {r.status === 'Open' ? 'Start Task' : 'Mark Done'}
-                </Button>
-            ) : <span className="text-xs text-surface-400">Done</span>
+            render: (_, r) => {
+                if (r.status === 'Open') {
+                    return (
+                        <Button size="sm" variant="accent" onClick={() => handleStartTask(r.id)}>
+                            ▶️ Start Task
+                        </Button>
+                    )
+                }
+                if (r.status === 'In Progress') {
+                    return (
+                        <Button size="sm" variant="success" onClick={() => handleCompleteTask(r.id)}>
+                            ✅ Complete Task
+                        </Button>
+                    )
+                }
+                if (r.status === 'Completed') {
+                    return (
+                        <Button size="sm" variant="outline" onClick={() => handleView(r)}>
+                            👁️ View
+                        </Button>
+                    )
+                }
+                return null
+            }
         },
     ]
 
@@ -67,6 +99,62 @@ export default function StaffMaintenance() {
             <div className="bg-white rounded-xl shadow-sm border border-surface-200 overflow-hidden pt-4">
                 <DataTable columns={taskColumns} data={tasks} />
             </div>
+
+            {/* View Completed Task Modal */}
+            <Modal
+                isOpen={isViewOpen}
+                onClose={() => setIsViewOpen(false)}
+                title="Task Details"
+            >
+                {selectedTask && (
+                    <div className="space-y-5">
+                        {/* Header with ID and Status */}
+                        <div className="flex items-center justify-between pb-4 border-b border-surface-100">
+                            <div>
+                                <p className="text-xs text-surface-400 uppercase tracking-wider">Task ID</p>
+                                <p className="text-lg font-bold text-surface-900">{selectedTask.id}</p>
+                            </div>
+                            <Badge variant="success" dot>{selectedTask.status}</Badge>
+                        </div>
+
+                        {/* Task Info */}
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="bg-surface-50 rounded-xl p-4">
+                                <p className="text-xs text-surface-400 uppercase tracking-wider mb-1">🔧 Task</p>
+                                <p className="text-sm font-semibold text-surface-900">{selectedTask.task}</p>
+                            </div>
+                            <div className="bg-surface-50 rounded-xl p-4">
+                                <p className="text-xs text-surface-400 uppercase tracking-wider mb-1">📍 Area</p>
+                                <p className="text-sm font-semibold text-surface-900">{selectedTask.area}</p>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="bg-surface-50 rounded-xl p-4">
+                                <p className="text-xs text-surface-400 uppercase tracking-wider mb-1">⚡ Priority</p>
+                                <Badge variant={selectedTask.priority === 'Urgent' ? 'danger' : selectedTask.priority === 'Medium' ? 'warning' : 'default'}>
+                                    {selectedTask.priority}
+                                </Badge>
+                            </div>
+                            <div className="bg-surface-50 rounded-xl p-4">
+                                <p className="text-xs text-surface-400 uppercase tracking-wider mb-1">📅 Due Date</p>
+                                <p className="text-sm font-semibold text-surface-900">{selectedTask.due}</p>
+                            </div>
+                        </div>
+
+                        {/* Status Highlight */}
+                        <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl p-4 flex items-center justify-between">
+                            <p className="text-sm text-surface-600 font-medium">✅ Current Status</p>
+                            <Badge variant="success" dot>{selectedTask.status}</Badge>
+                        </div>
+
+                        {/* Close Button */}
+                        <div className="flex justify-end pt-2">
+                            <Button variant="outline" onClick={() => setIsViewOpen(false)}>Close</Button>
+                        </div>
+                    </div>
+                )}
+            </Modal>
         </div>
     )
 }
